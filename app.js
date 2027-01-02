@@ -6,8 +6,8 @@
     ['denied', 'Denied'], ['other', 'Other'],
   ];
   const ORDER = { denied: 0, other: 1, patient: 2, contract: 3 };
-  const VIEWS = ['overview', 'denials', 'claims'];
-  const state = { report: null, name: '', code: '', kind: '', shown: PAGE, rows: [], rowsShown: PAGE, payer: new Map(), picked: null };
+  const VIEWS = ['overview', 'trends', 'denials', 'claims'];
+  const state = { files: [], report: null, review: null, name: '', code: '', kind: '', shown: PAGE, rows: [], rowsShown: PAGE, payer: new Map(), picked: null };
 
   const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   const money = (cents) => usd.format(cents / 100);
@@ -30,17 +30,33 @@
     $('main').scrollTo(0, 0);
   }
 
-  async function open(buffer, name) {
-    let report;
-    try {
-      report = await window.Remit.read(buffer);
-    } catch (e) {
-      console.error(e);
-      return problem('This file could not be read. Download it again from the payer or clearinghouse and retry.');
+  // Reads one or more files, each { name, buffer }. `adding` keeps the files that are already open.
+  async function open(list, adding = false, called = '') {
+    const good = [];
+    const bad = [];
+    for (const f of list) {
+      let report;
+      try {
+        report = await window.Remit.read(await f.buffer);
+      } catch (e) {
+        console.error(e);
+        report = { ok: false, error: 'This file could not be read. Download it again from the payer or clearinghouse and retry.' };
+      }
+      report.ok ? good.push({ name: f.name, report }) : bad.push({ name: f.name, error: report.error });
     }
-    if (!report.ok) return problem(report.error);
-    Object.assign(state, { report, name, code: '', shown: PAGE, rowsShown: PAGE, picked: null });
-    state.rows = window.Worklist.rows(report);
+    if (good.length) load([...(adding ? state.files : []), ...good], called);
+    if (bad.length) {
+      problem(list.length === 1 ? bad[0].error
+        : `${many(bad.length, 'file was', 'files were')} not opened. ${bad.slice(0, 5).map((b) => `${b.name}: ${b.error}`).join(' ')}${bad.length > 5 ? ' And more.' : ''}`);
+    }
+  }
+
+  function load(files, called) {
+    const report = window.Analysis.merge(files);
+    const name = called || (files.length === 1 ? files[0].name : `${files.length} files`);
+    Object.assign(state, { files, report, name, code: '', shown: PAGE, rowsShown: PAGE, picked: null });
+    state.review = window.Worklist.review(report);
+    state.rows = state.review.rows;
     state.payer = new Map(report.payments.flatMap((p) => p.claims.map((c) => [c, p])));
     $('find').value = '';
     $('show').value = 'all';
@@ -50,6 +66,8 @@
     $('file-name').textContent = name;
     $('claims-n').textContent = state.payer.size.toLocaleString('en-US');
     overview(report, name);
+    window.Trends.start();
+    trends();
     work();
     claims();
     history.replaceState({ view: 'overview' }, '');
@@ -63,7 +81,7 @@
     document.body.classList.toggle('reading', detail);
     $('main').scrollTo(0, 0);
     window.scrollTo(0, 0);
-    $(detail ? 'detail' : { overview: 'headline', denials: 'denials-title', claims: 'claims-title' }[view]).focus({ preventScroll: true });
+    $(detail ? 'detail' : { overview: 'headline', trends: 'trends-title', denials: 'denials-title', claims: 'claims-title' }[view]).focus({ preventScroll: true });
   }
 
   // Each move goes in the browser history, so Back works as people expect.
@@ -106,6 +124,11 @@
     if (!reasons.length) $('reasons').replaceChildren(el('tr', {}, el('td', { colSpan: 5 }, 'Nothing was held back in this file.')));
   }
 
+  const trends = () => window.Trends.draw($('trends-body'), state.report.payments, { el, money, many, openClaim, openMonths, name: state.name });
+  function openMonths() {
+    return open(window.REMIT_MONTHS.map(([name, text]) => ({ name, buffer: new TextEncoder().encode(text).buffer })), false, 'six made-up months').then(() => go('trends'));
+  }
+
   function work() {
     const rows = state.rows;
     const unknown = rows.filter((x) => !x.listed).length;
@@ -114,7 +137,8 @@
     $('work-sum').textContent = !rows.length ? 'Nothing was denied in this file.'
       : `${many(rows.length, 'item', 'items')} on ${many(new Set(rows.map((x) => x.claim)).size, 'claim', 'claims')}, `
       + `${money(rows.reduce((a, x) => a + x.amount, 0))} in all, with the largest claims first.`
-      + (unknown ? ` ${many(unknown, 'item has', 'items have')} a code this page cannot explain.` : '');
+      + (unknown ? ` ${many(unknown, 'item has', 'items have')} a code this page cannot explain.` : '')
+      + (state.review.covered.length ? ` Left out: ${many(state.review.covered.length, 'denial', 'denials')} that a later payment covered.` : '');
     $('work-rows').replaceChildren(...rows.slice(0, state.rowsShown).map((x) => el('tr', {},
       el('td', { class: 'num' }, money(x.amount)),
       el('td', {}, el('button', { type: 'button', class: 'link', onclick: () => openClaim(x.claim) }, x.patient || 'Patient not named'), el('span', { class: 'code' }, `Account ${x.account}`)),
@@ -272,14 +296,18 @@
       x.remarks.length ? el('ul', {}, ...x.remarks.map((r) => el('li', {}, r.text, el('span', { class: 'code' }, `Remark code ${r.code}`)))) : null));
   }
 
-  async function take(file) {
-    if (file) open(await file.arrayBuffer(), file.name);
-  }
+  const take = (files, adding) => files.length && open([...files].map((f) => {
+    const buffer = f.arrayBuffer();
+    buffer.catch(() => {}); // open() reports it
+    return { name: f.name, buffer };
+  }), adding);
 
-  $('choose').onclick = () => $('file').click();
-  $('another').onclick = () => $('file').click();
-  $('file').onchange = async (e) => { await take(e.target.files[0]); e.target.value = ''; };
-  $('sample').onclick = () => open(new TextEncoder().encode(window.REMIT_SAMPLE).buffer, 'the made-up sample');
+  let adding = false;
+  const choose = (more) => () => { adding = more; $('file').click(); };
+  $('choose').onclick = $('another').onclick = choose(false);
+  $('add').onclick = choose(true);
+  $('file').onchange = async (e) => { const more = adding; adding = false; await take([...e.target.files], more); e.target.value = ''; };
+  $('sample').onclick = () => open([{ name: 'the made-up sample', buffer: new TextEncoder().encode(window.REMIT_SAMPLE).buffer }]);
   $('save').onclick = save;
   $('print').onclick = printList;
   $('work-more').onclick = () => { state.rowsShown += PAGE; work(); };
@@ -308,7 +336,6 @@
   addEventListener('drop', (e) => {
     e.preventDefault();
     over(false);
-    if (e.dataTransfer.files.length > 1) return problem('Drop one file at a time.');
-    take(e.dataTransfer.files[0]);
+    take([...e.dataTransfer.files]);
   });
 })();

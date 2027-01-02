@@ -1,31 +1,61 @@
 // The denial list, and a small Excel file writer. Everything is made in the browser; nothing is sent.
 (function () {
+  // Where one service stands with one payer. Used to follow a denial through later payments.
+  const trail = (p, c, x) => [p.payer, c.account, x === c ? '' : x.code, x.date || c.date].join('|');
+
+  // The latest payment date on which each service was paid, and was denied.
+  function history(report) {
+    const paid = new Map();
+    const denied = new Map();
+    const later = (map, key, date) => { if (!(map.get(key) >= date)) map.set(key, date); };
+    for (const p of report.payments) {
+      for (const c of p.claims) {
+        if (c.reversal || !c.account || !p.date) continue;
+        for (const x of [c, ...c.lines]) {
+          if ((x === c ? c.split.paid : x.paid) > 0) later(paid, trail(p, c, x), p.date);
+          if (x.adjustments.some(refused)) later(denied, trail(p, c, x), p.date);
+        }
+      }
+    }
+    return { paid, denied };
+  }
+
+  const refused = (a) => a.amount > 0 && (a.category === 'denied' || !a.listed);
+
   // Money the payer refused, plus money held back under a code we cannot explain, since it may be a denial.
-  // Reversals undo an earlier claim, so there is nothing to work.
-  function rows(report) {
+  // Left out: reversals, denials a later payment covered, and earlier copies of a denial that was repeated.
+  function review(report) {
+    const { paid, denied } = history(report);
     const claims = [];
+    const covered = [];
+    let repeated = 0;
     for (const p of report.payments) {
       for (const c of p.claims) {
         if (c.reversal) continue;
         const found = [];
         for (const x of [c, ...c.lines]) {
           const remarks = x === c ? c.remarks : [...x.remarks, ...c.remarks];
+          const key = trail(p, c, x);
           for (const a of x.adjustments) {
-            if (a.amount <= 0 || !(a.category === 'denied' || !a.listed)) continue;
-            found.push({
+            if (!refused(a)) continue;
+            const item = {
               claim: c, patient: c.patient, account: c.account, payer: p.payer, date: x.date || c.date,
               service: x === c ? 'Whole claim' : x.code, amount: a.amount, reason: a.text, next: a.next,
               code: `${a.group}-${a.code}`, listed: a.listed,
               remarks: remarks.map((r) => `${r.code}: ${r.text}`).join(' '),
               payer_claim: c.payer_claim, trace: p.trace, paid_on: p.date,
-            });
+            };
+            if (c.account && p.date && denied.get(key) > p.date) repeated++;
+            else if (c.account && p.date && paid.get(key) > p.date) covered.push(item);
+            else found.push(item);
           }
         }
         if (found.length) claims.push([found.reduce((n, r) => n + r.amount, 0), found.sort((a, b) => b.amount - a.amount)]);
       }
     }
-    return claims.sort((a, b) => b[0] - a[0]).flatMap((c) => c[1]);
+    return { rows: claims.sort((a, b) => b[0] - a[0]).flatMap((c) => c[1]), covered, repeated };
   }
+  const rows = (report) => review(report).rows;
 
   const COLUMNS = [
     ['Patient', 'patient', 24], ['Account', 'account', 16], ['Payer', 'payer', 26], ['Service date', 'date', 13],
@@ -105,5 +135,5 @@
   }
 
   const xlsx = (list) => zip({ ...FIXED, 'xl/worksheets/sheet1.xml': sheet(list) });
-  window.Worklist = { rows, xlsx };
+  window.Worklist = { rows, review, xlsx };
 })();

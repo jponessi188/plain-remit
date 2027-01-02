@@ -130,6 +130,43 @@ tbody tr { border-top: 1px solid var(--rule); }
 .list .link { text-align: left; white-space: normal; }
 #work-more, #more { margin-top: 1rem; }
 
+/* Trends. Chart colors are a step darker than the check, so thin marks show on white. */
+#trends { --paid: #1b8a55; --contract: #a9b8bd; --patient: #c98a00; --denied: #d1412f; --other: #7d6bbd; }
+.part { margin-top: 2.5rem; }
+.part h3 { font-size: 1.4rem; margin-bottom: .35rem; }
+.part .source { margin-bottom: 1rem; max-width: 75ch; }
+.part > button { margin-top: .75rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 1.5rem 3.5rem; margin: 1.75rem 0 0; }
+.facts div { max-width: 17rem; }
+.facts dt, .facts dd { margin: 0; }
+.facts dd:first-child { font: 600 2.75rem/1.05 var(--head); font-variant-numeric: proportional-nums; }
+.facts .note { color: var(--soft); font-size: .9rem; }
+.nudge { margin-top: 2.5rem; padding: 1.5rem; background: var(--paper); }
+.nudge p { margin: 0 0 1rem; max-width: 65ch; }
+.frame { background: var(--paper); padding: 2rem 1.5rem 1rem; overflow-x: auto; }
+.frame + .scroll { margin-top: 2px; }
+.chart { padding-left: 3.5rem; }
+.plot { position: relative; height: 13rem; display: flex; }
+.grid { position: absolute; inset: auto 0 0; border-top: 1px solid #dbe5e7; }
+.grid span { position: absolute; right: 100%; transform: translateY(-50%); padding-right: .6rem; color: var(--soft); font-size: .85rem; }
+.col { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.col:hover { background: #0c3a450d; }
+.col i { position: relative; width: min(24px, 70%); min-height: 1px; flex: none; border-bottom: 2px solid var(--paper); background-clip: padding-box; }
+.col i:first-child { border-radius: 4px 4px 0 0; }
+.col i:last-child { border-bottom: 0; }
+.col b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: .2rem; white-space: nowrap; font-style: normal; font-weight: 600; font-size: .95rem; background: var(--paper); margin-bottom: 2px; padding: 0 .2rem; line-height: 1.1; }
+.part + .source { margin-top: 1.5rem; }
+.axis { display: flex; margin-top: .4rem; }
+.axis span { flex: 1; text-align: center; color: var(--soft); font-size: .85rem; }
+.tip { position: absolute; z-index: 1; top: 0; pointer-events: none; padding: .6rem .8rem; background: var(--ink); color: #fff; border-radius: 4px; white-space: nowrap; font-size: .9rem; }
+.tip strong, .tip span { display: block; }
+.tip i { display: inline-block; width: .9rem; height: 3px; margin-right: .5rem; vertical-align: middle; }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1.5rem; margin: 0; padding: 1rem 1.5rem 0; list-style: none; background: var(--paper); }
+.legend i { display: inline-block; width: .8rem; height: .8rem; margin-right: .5rem; }
+.opened button + button { margin-top: .5rem; }
+.when, #trends .num { white-space: nowrap; }
+.on-paper { display: none; }
+
 /* With a file open the page is laid out like a program: a sidebar, then one part at a time. */
 nav { display: flex; }
 nav button { display: flex; justify-content: space-between; gap: .75rem; border: 0; background: none; text-align: left; }
@@ -139,7 +176,7 @@ nav button[aria-current] { background: var(--pale); color: var(--ink); }
 .app .problem { margin: 0; }
 .app .head { background: var(--deep) url(rosette.svg) right -22rem top -18rem / 62rem no-repeat; }
 .app .body { min-height: 100%; }
-.app.over::after { content: "Drop to open this file"; position: fixed; inset: 0; display: grid; place-items: center; background: #0c3a45ee; color: #fff; font: 600 3rem/1.1 var(--head); }
+.app.over::after { content: "Drop to open"; position: fixed; inset: 0; display: grid; place-items: center; background: #0c3a45ee; color: #fff; font: 600 3rem/1.1 var(--head); }
 .detail { background: var(--paper); }
 .detail:focus { outline: none; }
 .detail h2 { margin: 0; font-size: 2.1rem; }
@@ -207,7 +244,11 @@ footer p { max-width: 70ch; margin: 0; }
   .app { padding-bottom: 3.75rem; }
   .app nav { position: fixed; z-index: 1; inset: auto 0 0; background: #092e38; }
   .app nav button { flex: 1; justify-content: center; padding: 1rem .25rem; border-radius: 0; }
-  .app .opened p { display: none; }
+  .app .opened p, .app #add { display: none; }
+  .app nav button { gap: .35rem; font-size: .92rem; }
+  .opened button + button { margin-top: 0; }
+  .frame { padding-inline: 1rem; }
+  .facts dd:first-child { font-size: 2.2rem; }
   .app .head { background-size: 34rem; background-position: right -23rem top -7rem; }
   .claims { background: var(--tint); padding: 1.5rem 1.25rem; }
   .claims .tools { margin-bottom: 1.25rem; }
@@ -224,7 +265,14 @@ footer p { max-width: 70ch; margin: 0; }
   .piece i { background-image: none; mask: none !important; }
   .head { padding-bottom: 0; }
   .app, .app main { display: block; height: auto; overflow: visible; background: #fff; }
-  .ask, .tools, .actions, nav, .top button, .reasons .link, #more, #work-more, .back, .picker { display: none !important; }
+  .col i, .legend i { print-color-adjust: exact; }
+  .part { break-inside: avoid; }
+  .on-paper { display: block; }
+  #trends table { font-size: 9pt; }
+  #trends td, #trends th { padding-inline: .35rem; white-space: normal; }
+  #trends td.num, #trends .when { white-space: nowrap; }
+  #trends .scroll { overflow: visible; }
+  .nudge, .ask, .tools, .actions, nav, .top button, .reasons .link, #more, #work-more, .back, .picker { display: none !important; }
   .printing > :not(#sheet) { display: none; }
   .printing #sheet { display: block; font-size: 9pt; line-height: 1.35; }
   #sheet h1 { font-size: 18pt; margin: 0; }

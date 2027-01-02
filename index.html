@@ -14,12 +14,14 @@
   <p class="name">Plain Remit</p>
   <nav id="nav" aria-label="Parts of the report" hidden>
     <button type="button" data-view="overview">Overview</button>
+    <button type="button" data-view="trends">Trends</button>
     <button type="button" data-view="denials">Denials <span id="denials-n"></span></button>
     <button type="button" data-view="claims">Claims <span id="claims-n"></span></button>
   </nav>
   <div id="opened" class="opened" hidden>
     <p id="file-name"></p>
-    <button type="button" id="another" class="quiet">Open another file</button>
+    <button type="button" id="add" class="quiet">Add files</button>
+    <button type="button" id="another" class="quiet">Open other files</button>
   </div>
 </header>
 
@@ -29,13 +31,13 @@
     <div id="drop" class="check">
       <div class="check-main">
         <p class="serial" aria-hidden="true">835</p>
-        <p class="drop-line">Drop an 835 file here</p>
-        <p><button type="button" id="choose">Choose a file</button>
+        <p class="drop-line">Drop 835 files here</p>
+        <p><button type="button" id="choose">Choose files</button>
         <button type="button" id="sample" class="quiet">Try the made-up sample</button></p>
-        <input type="file" id="file" hidden>
+        <input type="file" id="file" multiple hidden>
       </div>
       <div class="stub">
-        <p><strong>Your file stays on this computer.</strong></p>
+        <p><strong>Your files stay on this computer.</strong></p>
         <p>This page is blocked from sending data anywhere. You can turn off your internet and it still works.</p>
       </div>
     </div>
@@ -59,10 +61,15 @@
         </table></div>
     <div class="ask">
       <h2>Would a fuller version help your office?</h2>
-      <p>We are thinking about one that reads a whole folder at once, tracks denials by payer over time and puts it all in one Excel report. Tell us if you would use it, or what this page got wrong. Please leave out patient details.</p>
+      <p>We are thinking about one that remembers your files between visits, checks payments against your contract rates and puts the trends in an Excel report. Tell us if you would use it, or what this page got wrong. Please leave out patient details.</p>
       <p><a class="button" href="mailto:plainremit@gmail.com?subject=Plain%20Remit&amp;body=What%20would%20help%20your%20office%3F%0A%0AAbout%20how%20many%20835%20files%20do%20you%20get%20a%20month%3F%0A%0A(Please%20do%20not%20include%20patient%20details.)">Email us</a> <span>or write to <strong>plainremit@gmail.com</strong></span></p>
     </div>
       </div>
+    </section>
+
+    <section id="trends" class="body in" aria-labelledby="trends-title" hidden>
+      <h2 id="trends-title" tabindex="-1">Trends</h2>
+      <div id="trends-body"></div>
     </section>
 
     <section id="denials" class="body in" aria-labelledby="denials-title" hidden>
@@ -110,6 +117,8 @@
 <script src="sample.js"></script>
 <script src="engine.js"></script>
 <script src="worklist.js"></script>
+<script src="analysis.js"></script>
+<script src="trends.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
