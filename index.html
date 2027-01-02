@@ -10,16 +10,25 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
+<header class="top in">
   <p class="name">Plain Remit</p>
-  <button type="button" id="another" class="quiet" hidden>Open another file</button>
+  <nav id="nav" aria-label="Parts of the report" hidden>
+    <button type="button" data-view="overview">Overview</button>
+    <button type="button" data-view="denials">Denials <span id="denials-n"></span></button>
+    <button type="button" data-view="claims">Claims <span id="claims-n"></span></button>
+  </nav>
+  <div id="opened" class="opened" hidden>
+    <p id="file-name"></p>
+    <button type="button" id="another" class="quiet">Open another file</button>
+  </div>
 </header>
 
-<main>
-  <section id="start">
+<main id="main">
+  <section id="start" class="in">
     <h1>See what insurance paid, and why it didn’t pay the rest</h1>
     <div id="drop" class="check">
       <div class="check-main">
+        <p class="serial" aria-hidden="true">835</p>
         <p class="drop-line">Drop an 835 file here</p>
         <p><button type="button" id="choose">Choose a file</button>
         <button type="button" id="sample" class="quiet">Try the made-up sample</button></p>
@@ -34,46 +43,73 @@
   </section>
 
   <section id="report" hidden>
-    <h1 id="headline" tabindex="-1"></h1>
-    <p id="source" class="source"></p>
-    <ul id="warnings" class="warnings"></ul>
-    <div id="bar" class="bar" aria-hidden="true"></div>
-    <dl id="split" class="split"></dl>
-
-    <h2>Why the rest wasn’t paid</h2>
-    <div class="scroll"><table class="reasons">
-      <thead><tr><th scope="col" class="num">Amount</th><th scope="col" class="num">Claims</th><th scope="col">Reason</th><th scope="col">What to do</th><th scope="col"><span class="sr">Show claims</span></th></tr></thead>
-      <tbody id="reasons"></tbody>
-    </table></div>
-
-    <h2 id="claims-title" tabindex="-1">Claims</h2>
-    <div class="tools">
-      <label>Find a claim <input type="search" id="find" placeholder="Patient or account" autocomplete="off"></label>
-      <label>Show <select id="show">
-        <option value="all">All claims</option>
-        <option value="denied">Claims with denied money</option>
-        <option value="gap">Claims that do not add up</option>
-      </select></label>
-      <button type="button" id="clear" class="quiet" hidden></button>
-      <p id="count" role="status"></p>
-    </div>
-    <div id="payments"></div>
-    <button type="button" id="more" class="quiet" hidden>Show more claims</button>
-
+    <section id="overview" aria-labelledby="headline">
+      <div class="head in">
+        <h1 id="headline" tabindex="-1"></h1>
+        <p id="source" class="source"></p>
+        <ul id="warnings" class="warnings"></ul>
+        <div id="bar" class="bar" aria-hidden="true"></div>
+        <dl id="split" class="split"></dl>
+      </div>
+      <div class="body in">
+        <h2>Why the rest wasn’t paid</h2>
+        <div class="scroll"><table class="reasons">
+          <thead><tr><th scope="col" class="num">Amount</th><th scope="col" class="num">Claims</th><th scope="col">Reason</th><th scope="col">What to do</th><th scope="col"><span class="sr">Show claims</span></th></tr></thead>
+          <tbody id="reasons"></tbody>
+        </table></div>
     <div class="ask">
       <h2>Would a fuller version help your office?</h2>
-      <p>We are thinking about one that reads a whole folder at once, tracks denials by payer over time and saves to Excel. Tell us if you would use it, or what this page got wrong. Please leave out patient details.</p>
-      <p><a class="button" href="mailto:plainremit@gmail.com?subject=Plain%20Remit&amp;body=What%20would%20help%20your%20office%3F%0A%0AAbout%20how%20many%20835%20files%20do%20you%20get%20a%20month%3F%0A%0A(Please%20do%20not%20include%20patient%20details.)">Email us</a></p>
+      <p>We are thinking about one that reads a whole folder at once, tracks denials by payer over time and puts it all in one Excel report. Tell us if you would use it, or what this page got wrong. Please leave out patient details.</p>
+      <p><a class="button" href="mailto:plainremit@gmail.com?subject=Plain%20Remit&amp;body=What%20would%20help%20your%20office%3F%0A%0AAbout%20how%20many%20835%20files%20do%20you%20get%20a%20month%3F%0A%0A(Please%20do%20not%20include%20patient%20details.)">Email us</a> <span>or write to <strong>plainremit@gmail.com</strong></span></p>
     </div>
+      </div>
+    </section>
+
+    <section id="denials" class="body in" aria-labelledby="denials-title" hidden>
+      <h2 id="denials-title" tabindex="-1">Denials to work</h2>
+      <p id="work-sum"></p>
+      <div id="work">
+        <p class="actions"><button type="button" id="save">Save for Excel</button>
+        <button type="button" id="print" class="quiet">Print the list</button></p>
+        <p class="source">The list is made on this computer and contains patient details. Keep it where you keep other patient records.</p>
+        <div class="scroll"><table class="list">
+          <thead><tr><th scope="col" class="num">Denied</th><th scope="col">Patient</th><th scope="col">Service</th><th scope="col">Why</th><th scope="col">What to do</th></tr></thead>
+          <tbody id="work-rows"></tbody>
+        </table></div>
+        <button type="button" id="work-more" class="quiet" hidden>Show more denials</button>
+      </div>
+    </section>
+
+    <section id="claims" class="claims" aria-labelledby="claims-title" hidden>
+      <div class="tools">
+        <h2 id="claims-title" tabindex="-1">Claims</h2>
+        <label>Find <input type="search" id="find" placeholder="Patient or account" autocomplete="off"></label>
+        <label>Show <select id="show">
+          <option value="all">All claims</option>
+          <option value="denied">Claims with denied money</option>
+          <option value="gap">Claims that do not add up</option>
+        </select></label>
+        <button type="button" id="clear" class="quiet" hidden></button>
+        <p id="count" role="status"></p>
+      </div>
+      <div id="list" class="picker">
+        <div id="payments"></div>
+        <button type="button" id="more" class="quiet" hidden>Show more claims</button>
+      </div>
+      <article id="detail" class="detail" aria-label="Selected claim" tabindex="-1"></article>
+    </section>
   </section>
 </main>
 
-<footer>
+<div id="sheet"></div>
+
+<footer class="in">
   <p>Explanations are our own plain summaries, not the payer’s official wording. Check the payer’s rules before you write off, appeal or bill a patient.</p>
 </footer>
 <script src="remit-wasm.js"></script>
 <script src="sample.js"></script>
 <script src="engine.js"></script>
+<script src="worklist.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
